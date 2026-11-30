@@ -22,7 +22,44 @@ const ping = {
 	type: 1,
 };
 
-async function registerCommand() {
+const proyecto = {
+	name: 'proyecto',
+	description: 'Administra proyectos',
+	type: 1,
+	options: [
+		{
+			name: 'crear',
+			description: 'Crea un proyecto',
+			type: 1,
+			options: [
+				{
+					name: 'nombre',
+					description: 'Nombre del proyecto',
+					type: 3,
+					required: true,
+				},
+				{
+					name: 'plantilla',
+					description: 'Plantilla inicial del proyecto',
+					type: 3,
+					required: true,
+					choices: [
+						{
+							name: 'Básica',
+							value: 'basica',
+						},
+						{
+							name: 'Hackatón',
+							value: 'hackaton',
+						},
+					],
+				},
+			],
+		},
+	],
+};
+
+async function registerCommand(command: typeof ping | typeof proyecto) {
 	const url = `https://discord.com/api/v10/applications/${applicationId}/guilds/${guildId}/commands`;
 
 	const response = await fetch(url, {
@@ -31,7 +68,7 @@ async function registerCommand() {
 			Authorization: `Bot ${botToken}`,
 			'Content-Type': 'application/json',
 		},
-		body: JSON.stringify(ping),
+		body: JSON.stringify(command),
 	});
 
 	if (!response.ok) {
@@ -39,10 +76,15 @@ async function registerCommand() {
 		throw new Error(`Error al registrar el comando (${response.status}): ${errorText}`);
 	}
 
-	console.log('Comando /ping registrado correctamente');
+	console.log(`Comando /${command.name} registrado correctamente`);
 }
 
-registerCommand().catch((error) => {
+async function main() {
+	await registerCommand(ping);
+	await registerCommand(proyecto);
+}
+
+main().catch((error) => {
 	console.error('Error registrando el comando:', error);
 	process.exitCode = 1;
 });

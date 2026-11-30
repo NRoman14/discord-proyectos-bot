@@ -8,7 +8,7 @@ app.get('/health', (c) => {
 });
 
 app.get('/', (c) => {
-	return c.text('Hola');
+	return c.text('Hello World!');
 });
 app.post('/interactions', handleInteractions);
 export default app;

@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { InteractionResponseType, InteractionType } from 'discord-interactions';
 import { verifyDiscordRequest } from './verify';
+import { parseCreateProject } from '../commands/proyecto';
 
 export async function handleInteractions(c: Context<{ Bindings: Env }>) {
 	const signature = c.req.header('X-Signature-Ed25519');
@@ -55,6 +56,24 @@ export async function handleInteractions(c: Context<{ Bindings: Env }>) {
 				},
 			});
 		}
+
+		if (data.name === 'proyecto') {
+			const input = parseCreateProject(data);
+			if (input) {
+				return c.json({
+					type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+					data: {
+						content: `Solicitud recibida: proyecto ${input.nombre}, plantilla ${input.plantilla}`,
+					},
+				});
+			} else {
+				return c.json({
+					type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+					data: { content: 'Los parámetros de /proyecto crear no son válidos' },
+				});
+			}
+		}
+
 		return c.json({
 			type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
 			data: {
