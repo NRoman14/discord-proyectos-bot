@@ -11,7 +11,10 @@
 		"enabled": true,
 	},
 	"upload_source_maps": true,
-	"vars": { "DISCORD_PUBLIC_KEY": "5bae656c21c0d430a572974dedb6cd3a7cd65b0dd0e216fbb3045946787f8089" },
+	"vars": {
+		"DISCORD_PUBLIC_KEY": "5bae656c21c0d430a572974dedb6cd3a7cd65b0dd0e216fbb3045946787f8089",
+		"SUPABASE_URL": "https://vwewhjjendwvzkxtdlhl.supabase.co",
+	},
 	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement

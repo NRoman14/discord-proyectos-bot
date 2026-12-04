@@ -17,6 +17,7 @@
     "wrangler": "^4.169.0"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "discord-interactions": "^4.4.0",
     "hono": "^4.13.23"
   }

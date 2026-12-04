@@ -3,6 +3,8 @@ import { InteractionResponseType, InteractionType } from 'discord-interactions';
 import { verifyDiscordRequest } from './verify';
 import { parseCreateProject } from '../commands/proyecto';
 import { esAdministrador } from './permissions';
+import { guardarProyecto, type NuevoProyecto } from '../projects/repository';
+import { editarRespuestaOriginal } from '../discord/interactions';
 
 export async function handleInteractions(c: Context<{ Bindings: Env }>) {
 	const signature = c.req.header('X-Signature-Ed25519');
@@ -83,11 +85,63 @@ export async function handleInteractions(c: Context<{ Bindings: Env }>) {
 			}
 			const input = parseCreateProject(data);
 			if (input) {
+				if (!('guild_id' in interaction) || typeof interaction.guild_id !== 'string' || interaction.guild_id.length === 0) {
+					return c.json({ error: 'Falta un identificador de servidor válido' }, 400);
+				}
+				if (!('id' in interaction) || typeof interaction.id !== 'string' || interaction.id.length === 0) {
+					return c.json({ error: 'Falta un identificador de interacción válido' }, 400);
+				}
+				if (
+					!('application_id' in interaction) ||
+					typeof interaction.application_id !== 'string' ||
+					interaction.application_id.length === 0
+				) {
+					return c.json({ error: 'Falta un identificador de aplicación válido' }, 400);
+				}
+				if (!('token' in interaction) || typeof interaction.token !== 'string' || interaction.token.length === 0) {
+					return c.json({ error: 'Falta un token de interacción válido' }, 400);
+				}
+				if (!('user' in member)) {
+					return c.json({ error: 'Falta el usuario del miembro' }, 400);
+				}
+				const user = member.user;
+				if (typeof user !== 'object' || user === null) {
+					return c.json({ error: 'El usuario del miembro debe ser un objeto' }, 400);
+				}
+				if (!('id' in user) || typeof user.id !== 'string' || user.id.length === 0) {
+					return c.json({ error: 'Falta un identificador de usuario válido' }, 400);
+				}
+
+				const nuevoProyecto: NuevoProyecto = {
+					servidor_id: interaction.guild_id,
+					interaccion_id: interaction.id,
+					nombre: input.nombre,
+					plantilla: input.plantilla,
+					creado_por: user.id,
+				};
+
+				const applicationId = interaction.application_id;
+				const token = interaction.token;
+
+				async function procesarCreacion() {
+					let mensaje: string;
+					try {
+						await guardarProyecto(c.env, nuevoProyecto);
+						mensaje = 'Proyecto registrado. La creación de canales todavía está pendiente';
+					} catch {
+						mensaje = 'No se pudo confirmar el registro del proyecto';
+					}
+					await editarRespuestaOriginal(applicationId, token, mensaje);
+				}
+
+				c.executionCtx.waitUntil(
+					procesarCreacion().catch(() => {
+						console.error('No se pudo completar el procesamiento');
+					}),
+				);
+
 				return c.json({
-					type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
-					data: {
-						content: `Solicitud recibida: proyecto ${input.nombre}, plantilla ${input.plantilla}`,
-					},
+					type: InteractionResponseType.DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE,
 				});
 			} else {
 				return c.json({
