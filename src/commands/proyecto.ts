@@ -1,6 +1,5 @@
-const plantillas = ['basica', 'hackaton'] as const;
-
-type Plantilla = (typeof plantillas)[number];
+import { plantillas } from '../projects/templates';
+import type { Plantilla } from '../projects/templates';
 
 type CreateProjectInput = {
 	nombre: string;
