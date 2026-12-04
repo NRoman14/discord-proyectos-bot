@@ -2,6 +2,7 @@ import type { Context } from 'hono';
 import { InteractionResponseType, InteractionType } from 'discord-interactions';
 import { verifyDiscordRequest } from './verify';
 import { parseCreateProject } from '../commands/proyecto';
+import { esAdministrador } from './permissions';
 
 export async function handleInteractions(c: Context<{ Bindings: Env }>) {
 	const signature = c.req.header('X-Signature-Ed25519');
@@ -58,6 +59,28 @@ export async function handleInteractions(c: Context<{ Bindings: Env }>) {
 		}
 
 		if (data.name === 'proyecto') {
+			if (!('member' in interaction)) {
+				return c.json({
+					type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+					data: { content: 'Los permisos no son válidos' },
+				});
+			}
+			const member = interaction.member;
+			if (typeof member !== 'object' || member === null) {
+				return c.json({ error: 'member debe ser un objeto' }, 400);
+			}
+			if (!('permissions' in member)) {
+				return c.json({
+					type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+					data: { content: 'Los permisos no son válidos' },
+				});
+			}
+			if (!esAdministrador(member.permissions)) {
+				return c.json({
+					type: InteractionResponseType.CHANNEL_MESSAGE_WITH_SOURCE,
+					data: { content: 'Solo los administradores pueden crear proyectos' },
+				});
+			}
 			const input = parseCreateProject(data);
 			if (input) {
 				return c.json({
